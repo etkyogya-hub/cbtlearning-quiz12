@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>LEVEL 9 — Auto MP4 Export</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/ffmpeg.min.js"></script>
+<style>
+body{
+  margin:0;background:#000;color:#fff;
+  display:flex;justify-content:center;align-items:center;height:100vh;
+  font-family:system-ui;
+}
+.phone{
+  width:390px;height:780px;
+  background:#111;border-radius:40px;
+  padding:14px;position:relative;
+}
+.screen{
+  width:100%;height:100%;
+  background:#000;border-radius:28px;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+}
+button{
+  position:absolute;top:10px;right:10px;
+  background:#0f0;color:#000;
+  border:none;padding:8px 12px;
+  font-weight:700;border-radius:6px;
+}
+</style>
+</head>
+<body>
+
+<div class="phone" id="recordArea">
+  <div class="screen">
+    <h1>ONLY 1% SOLVE THIS</h1>
+    <h2>7 + 7 × 0 = ?</h2>
+    <p>Think fast...</p>
+  </div>
+  <button onclick="startRecording()">REC</button>
+</div>
+
+<script>
+let recorder, chunks=[];
+let ffmpeg;
+
+async function startRecording(){
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video:{frameRate:60},
+    audio:false
+  });
+  recorder = new MediaRecorder(stream,{mimeType:"video/webm"});
+  chunks=[];
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=convertToMP4;
+  recorder.start();
+  setTimeout(()=>recorder.stop(),8000);
+}
+
+async function convertToMP4(){
+  const webmBlob = new Blob(chunks,{type:"video/webm"});
+  const webmData = await webmBlob.arrayBuffer();
+
+  if(!ffmpeg){
+    ffmpeg = new FFmpeg.FFmpeg();
+    await ffmpeg.load({ coreURL: "https://unpkg.com/@ffmpeg/core@0.12.6/dist/ffmpeg-core.js" });
+  }
+
+  await ffmpeg.writeFile("input.webm", new Uint8Array(webmData));
+  await ffmpeg.exec(["-i","input.webm","-movflags","faststart","output.mp4"]);
+  const mp4Data = await ffmpeg.readFile("output.mp4");
+
+  const mp4Blob = new Blob([mp4Data.buffer],{type:"video/mp4"});
+  const url = URL.createObjectURL(mp4Blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="tiktok.mp4";
+  a.click();
+}
+</script>
+
+</body>
+</html>
